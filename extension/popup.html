@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>MindShield</title>
+  <style>
+    :root {
+      --bg-base: #060814;
+      --bg-sidebar: #0b0f19;
+      --bg-card: rgba(17, 24, 39, 0.7);
+      --bg-input: #090d16;
+      --border-subtle: rgba(255, 255, 255, 0.06);
+      --text-primary: #f1f5f9;
+      --text-muted: #94a3b8;
+      --accent-indigo: #6366f1;
+      --accent-purple: #a855f7;
+      --accent-emerald: #10b981;
+      --accent-rose: #f43f5e;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Inter', system-ui, -apple-system, sans-serif; }
+
+    body {
+      width: 520px;
+      height: 560px;
+      background: var(--bg-base);
+      color: var(--text-primary);
+      display: flex;
+      overflow: hidden;
+    }
+
+    aside {
+      width: 155px;
+      background: var(--bg-sidebar);
+      border-right: 1px solid var(--border-subtle);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 20px 12px;
+    }
+
+    .brand { display: flex; align-items: center; gap: 8px; padding-left: 4px; margin-bottom: 24px; }
+    .brand-logo { font-size: 18px; }
+    .brand-title {
+      font-size: 13px; font-weight: 800; letter-spacing: 0.5px;
+      background: linear-gradient(135deg, var(--accent-indigo), var(--accent-purple));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .nav-group { display: flex; flex-direction: column; gap: 8px; flex-grow: 1; }
+
+    .tab-btn {
+      width: 100%; background: transparent; border: 1px solid transparent;
+      color: var(--text-muted); padding: 10px 12px; border-radius: 8px;
+      cursor: pointer; display: flex; align-items: center; gap: 10px;
+      font-size: 12px; font-weight: 500; transition: all 0.2s ease; text-align: left;
+    }
+    .tab-btn:hover { background: rgba(255,255,255,0.03); color: var(--text-primary); }
+    .tab-btn.active {
+      background: rgba(99,102,241,0.1); border-color: rgba(99,102,241,0.25);
+      color: #fff; font-weight: 600;
+    }
+
+    .sidebar-footer { border-top: 1px solid var(--border-subtle); padding-top: 14px; }
+    .status-container { display: flex; align-items: center; gap: 8px; padding: 4px; }
+    .status-dot {
+      width: 7px; height: 7px; background: var(--accent-rose);
+      border-radius: 50%; box-shadow: 0 0 8px var(--accent-rose); transition: all 0.3s ease;
+    }
+    .status-dot.active { background: var(--accent-emerald); box-shadow: 0 0 10px var(--accent-emerald); }
+    #status-text { font-size: 10px; font-weight: 700; letter-spacing: 0.3px; color: var(--text-muted); }
+
+    main {
+      flex-grow: 1; height: 100%; padding: 24px;
+      display: flex; flex-direction: column; overflow-y: auto;
+    }
+
+    .view-panel { display: none; flex-direction: column; height: 100%; }
+    .view-panel.active { display: flex; }
+
+    .view-header { margin-bottom: 20px; }
+    .view-title { font-size: 18px; font-weight: 700; color: #fff; }
+    .view-desc { font-size: 11px; color: var(--text-muted); margin-top: 2px; }
+
+    .action-card {
+      background: var(--bg-card); border: 1px solid var(--border-subtle);
+      border-radius: 12px; padding: 16px; backdrop-filter: blur(8px);
+      box-shadow: 0 4px 20px rgba(0,0,0,0.15); margin-bottom: 16px;
+    }
+
+    .btn-primary {
+      width: 100%; background: linear-gradient(135deg, var(--accent-indigo), var(--accent-purple));
+      color: #fff; border: none; padding: 12px; font-size: 12px; font-weight: 600;
+      border-radius: 8px; cursor: pointer; display: flex; align-items: center;
+      justify-content: center; gap: 8px; transition: transform 0.15s, opacity 0.15s;
+    }
+    .btn-primary:hover { opacity: 0.95; }
+    .btn-primary:active { transform: scale(0.98); }
+    .btn-primary:disabled { background: #1e293b; color: #64748b; cursor: not-allowed; transform: none; opacity: 0.5; }
+
+    .data-feed {
+      flex-grow: 1; overflow-y: auto; border: 1px solid var(--border-subtle);
+      background: rgba(0,0,0,0.15); border-radius: 10px; padding: 12px;
+      display: flex; flex-direction: column; gap: 10px; max-height: 290px;
+    }
+
+    .empty-state {
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      height: 100%; text-align: center; color: var(--text-muted); padding: 20px;
+    }
+    .empty-icon { font-size: 24px; margin-bottom: 8px; opacity: 0.7; }
+    .empty-text { font-size: 11px; }
+
+    .pattern-card {
+      background: rgba(244,63,94,0.03); border: 1px solid rgba(244,63,94,0.15);
+      border-radius: 8px; padding: 10px 12px; transition: border-color 0.2s;
+    }
+    .pattern-card:hover { border-color: rgba(244,63,94,0.3); }
+    .card-meta { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+    .badge-danger {
+      background: rgba(244,63,94,0.12); color: #fca5a5; font-size: 9px;
+      font-weight: 700; padding: 2px 6px; border-radius: 4px; text-transform: uppercase;
+    }
+    .confidence-text { font-size: 10px; color: var(--text-muted); }
+    .card-body-text { font-size: 11px; line-height: 1.5; color: #e2e8f0; }
+
+    .summary-scrollfield { font-size: 11.5px; line-height: 1.6; color: #e2e8f0; }
+    .summary-scrollfield h3 { font-size: 12.5px; color: #fff; margin: 14px 0 6px; font-weight: 600; }
+    .summary-scrollfield h3:first-child { margin-top: 0; }
+
+    .form-group { margin-bottom: 14px; }
+    .form-label { display: block; font-size: 11px; font-weight: 600; color: var(--text-muted); margin-bottom: 6px; }
+    .form-textarea {
+      width: 100%; height: 75px; background: var(--bg-input); border: 1px solid var(--border-subtle);
+      border-radius: 8px; padding: 10px; color: #fff; font-size: 11px; resize: none;
+      outline: none; transition: border-color 0.2s;
+    }
+    .form-textarea:focus { border-color: var(--accent-indigo); }
+    .form-select {
+      width: 100%; background: var(--bg-input); border: 1px solid var(--border-subtle);
+      border-radius: 8px; padding: 10px; color: #fff; font-size: 11px; outline: none; cursor: pointer;
+    }
+
+    #global-error-banner {
+      display: none; background: rgba(244,63,94,0.1); border: 1px solid rgba(244,63,94,0.2);
+      border-radius: 8px; padding: 10px; color: #fca5a5; font-size: 11px; margin-bottom: 14px;
+    }
+
+    .loader {
+      width: 20px; height: 20px; border: 2px solid rgba(255,255,255,0.1);
+      border-radius: 50%; border-top-color: #fff; animation: spin 0.7s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .stat-card {
+      background: var(--bg-card); border: 1px solid var(--border-subtle);
+      border-radius: 10px; padding: 10px 12px;
+    }
+    .stat-label { font-size: 10px; color: var(--text-muted); margin: 0 0 4px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; }
+    .stat-value { font-size: 20px; font-weight: 700; color: #fff; margin: 0; }
+
+    .chart-card {
+      background: var(--bg-card); border: 1px solid var(--border-subtle);
+      border-radius: 10px; padding: 12px;
+    }
+    .chart-title { font-size: 11px; font-weight: 700; color: var(--text-muted); margin: 0 0 10px; text-transform: uppercase; letter-spacing: 0.04em; }
+
+    .bar-row { display: flex; align-items: center; gap: 8px; margin-bottom: 7px; }
+    .bar-label { font-size: 10px; color: var(--text-muted); width: 90px; flex-shrink: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .bar-track { flex-grow: 1; background: rgba(255,255,255,0.05); border-radius: 4px; height: 8px; overflow: hidden; }
+    .bar-fill { height: 100%; border-radius: 4px; background: linear-gradient(90deg, var(--accent-indigo), var(--accent-purple)); transition: width 0.4s ease; }
+    .bar-count { font-size: 10px; color: var(--text-muted); width: 24px; text-align: right; flex-shrink: 0; }
+
+    .site-row { display: flex; justify-content: space-between; align-items: center; padding: 5px 0; border-bottom: 1px solid var(--border-subtle); }
+    .site-row:last-child { border-bottom: none; }
+    .site-name { font-size: 11px; color: var(--text-primary); }
+    .site-meta { font-size: 10px; color: var(--text-muted); text-align: right; }
+  </style>
+</head>
+<body>
+
+  <aside>
+    <div class="sidebar-top">
+      <div class="brand">
+        <span class="brand-logo">🛡️</span>
+        <span class="brand-title">MindShield</span>
+      </div>
+      <nav class="nav-group">
+        <button id="nav-tab-scanner" class="tab-btn active"><span>🔍</span> Scanner</button>
+        <button id="nav-tab-terms" class="tab-btn"><span>📄</span> Audit Terms</button>
+        <button id="nav-tab-retrain" class="tab-btn"><span>⚙️</span> Model Tuning</button>
+        <button id="nav-tab-stats" class="tab-btn"><span>📊</span> My Stats</button>
+      </nav>
+    </div>
+    <div class="sidebar-footer">
+      <div class="status-container">
+        <div id="status-pulse" class="status-dot"></div>
+        <span id="status-text">LOADING...</span>
+      </div>
+    </div>
+  </aside>
+
+  <main>
+    <div id="global-error-banner"></div>
+
+    <div id="tab-scanner-view" class="view-panel active">
+      <div class="view-header">
+        <h2 class="view-title">Dark Pattern Scan</h2>
+        <p class="view-desc">Scrapes page elements and classifies them with the local ML model.</p>
+      </div>
+      <div class="action-card">
+        <button id="btn-run-scan" class="btn-primary" disabled>
+          <span>🚀</span> Analyze Page Elements
+        </button>
+      </div>
+      <div id="scan-feed-container" class="data-feed">
+        <div class="empty-state">
+          <span class="empty-icon">🛡️</span>
+          <p class="empty-text">No scans run yet. Click above to start.</p>
+        </div>
+      </div>
+    </div>
+
+    <div id="tab-terms-view" class="view-panel">
+      <div class="view-header">
+        <h2 class="view-title">Terms &amp; Privacy</h2>
+        <p class="view-desc">Strips layout noise and summarizes core user liability risks.</p>
+      </div>
+      <div class="action-card">
+        <button id="btn-run-terms" class="btn-primary">
+          <span>⚖️</span> Audit Policy Content
+        </button>
+      </div>
+      <div id="terms-feed-container" class="data-feed">
+        <div class="empty-state">
+          <span class="empty-icon">📄</span>
+          <p class="empty-text">Navigate to a Terms or Privacy page, then click above.</p>
+        </div>
+      </div>
+    </div>
+
+    <div id="tab-retrain-view" class="view-panel">
+      <div class="view-header">
+        <h2 class="view-title">Model Alignment</h2>
+        <p class="view-desc">Submit corrections to retrain and sharpen the local classifier.</p>
+      </div>
+      <div class="action-card" style="flex-grow:1;display:flex;flex-direction:column;margin-bottom:0;">
+        <div class="form-group">
+          <label class="form-label">Deceptive Text Element</label>
+          <textarea id="field-raw-pattern" class="form-textarea" placeholder="e.g. 'Only 2 left! Complete checkout within 2 minutes.'"></textarea>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Target Category</label>
+          <select id="field-target-category" class="form-select">
+            <option value="Urgency">Urgency / Scarcity</option>
+            <option value="Misdirection">Misdirection</option>
+            <option value="Confirmshaming">Confirmshaming</option>
+            <option value="Preselection">Preselection</option>
+            <option value="Social Proof">Social Proof</option>
+            <option value="Hidden Costs">Hidden Costs / Forced Continuity</option>
+            <option value="Not Dark Pattern">Not a Dark Pattern (Correction)</option>
+          </select>
+        </div>
+        <button id="btn-run-retrain" class="btn-primary" style="margin-top:auto;">
+          <span>⚙️</span> Submit &amp; Retrain Pipeline
+        </button>
+      </div>
+    </div>
+
+    <!-- Stats dashboard -->
+    <div id="tab-stats-view" class="view-panel">
+      <div class="view-header" style="margin-bottom:12px;">
+        <h2 class="view-title">My Stats</h2>
+        <p class="view-desc">Dark patterns detected and time spent across sites.</p>
+      </div>
+
+      <!-- Summary cards -->
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px;">
+        <div class="stat-card">
+          <p class="stat-label">Total Detected</p>
+          <p class="stat-value" id="stat-total-patterns">—</p>
+        </div>
+        <div class="stat-card">
+          <p class="stat-label">Total Scans</p>
+          <p class="stat-value" id="stat-total-scans">—</p>
+        </div>
+        <div class="stat-card">
+          <p class="stat-label">Most Common</p>
+          <p class="stat-value" id="stat-top-category" style="font-size:11px;">—</p>
+        </div>
+        <div class="stat-card">
+          <p class="stat-label">Tracking Since</p>
+          <p class="stat-value" id="stat-since" style="font-size:11px;">—</p>
+        </div>
+      </div>
+
+      <!-- Charts area -->
+      <div style="flex-grow:1;overflow-y:auto;display:flex;flex-direction:column;gap:10px;">
+
+        <!-- Bar chart: patterns by category -->
+        <div class="chart-card">
+          <p class="chart-title">Patterns by Category</p>
+          <div id="chart-categories" style="padding:4px 0;"></div>
+        </div>
+
+        <!-- Bar chart: last 7 days -->
+        <div class="chart-card">
+          <p class="chart-title">Last 7 Days</p>
+          <canvas id="chart-daily" height="80"></canvas>
+        </div>
+
+        <!-- Top sites table -->
+        <div class="chart-card">
+          <p class="chart-title">Top Sites</p>
+          <div id="chart-sites"></div>
+        </div>
+
+        <!-- Clear button -->
+        <button id="btn-clear-stats" style="width:100%;padding:8px;font-size:11px;font-weight:600;border-radius:8px;border:1px solid rgba(244,63,94,0.3);background:transparent;color:#f43f5e;cursor:pointer;margin-top:4px;">
+          Clear All Stats
+        </button>
+      </div>
+    </div>
+
+  </main>
+
+  <!-- Load classifier first, then popup logic -->
+  <script src="classifier.js"></script>
+  <script src="stats.js"></script>
+  <script src="popup.js"></script>
+</body>
+</html>
