@@ -5,7 +5,7 @@ then checks that predictions and probabilities match within tolerance.
 Prints a clear PASS / FAIL for each test case.
 """
 import pickle, json, subprocess, sys, math
-import numpy as np
+import numpy as np 
 
 # ── Load sklearn model ─────────────────────────────────────────────────────────
 with open('models/vectorizer.pkl', 'rb') as f:

@@ -14,4 +14,4 @@ env/
 .DS_Store
 Thumbs.db
 # Vercel: Ignore local development build logs and project state
-.vercel/
+.vercel/ 
