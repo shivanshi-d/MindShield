@@ -88,3 +88,4 @@ def analyze_terms():
 
 # Vercel needs the app object exposed as `app`
 # No `if __name__ == '__main__'` block needed
+ 
