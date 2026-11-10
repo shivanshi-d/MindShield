@@ -1,9 +1,17 @@
 // MindShield Content Script
-// Runs on every web page.
+// Injected on demand by the popup (not auto-run on every page).
 // Responsibilities: DOM scraping, element highlighting, element hiding,
 //                  T&C extraction, and structural dark pattern analysis.
 
 "use strict";
+
+// Idempotency guard: the popup may inject this script more than once in a
+// session. Without this, re-running would redeclare consts and stack duplicate
+// message listeners. Bail if we're already present.
+if (window.__mindshieldContentLoaded) {
+  console.log("[MindShield] content script already active, skipping re-init");
+} else {
+  window.__mindshieldContentLoaded = true;
 
 const MINDSHIELD_HIGHLIGHT_CLASS = "mindshield-flagged";
 const MINDSHIELD_STRUCT_CLASS    = "mindshield-structural";
@@ -658,3 +666,5 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
   }
   return true;
 });
+
+} // end __mindshieldContentLoaded guard

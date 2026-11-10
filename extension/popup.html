@@ -4,178 +4,372 @@
   <meta charset="UTF-8">
   <title>MindShield</title>
   <style>
+    /* ── Tokens ────────────────────────────────────────────────────────────
+       Palette sampled from the CogniCode mark: a single deep maroon carried
+       across a dark field and a warm paper reading surface. One accent only.  */
     :root {
-      --bg-base: #060814;
-      --bg-sidebar: #0b0f19;
-      --bg-card: rgba(17, 24, 39, 0.7);
-      --bg-input: #090d16;
-      --border-subtle: rgba(255, 255, 255, 0.06);
-      --text-primary: #f1f5f9;
-      --text-muted: #94a3b8;
-      --accent-indigo: #6366f1;
-      --accent-purple: #a855f7;
-      --accent-emerald: #10b981;
-      --accent-rose: #f43f5e;
+      --maroon-deep:   #5C1F30;
+      --maroon:        #7B2E42;
+      --maroon-bright: #9B3F55;
+      --maroon-wash:   rgba(123, 46, 66, 0.07);
+      --maroon-line:   rgba(123, 46, 66, 0.22);
+
+      --paper:      #F5F1EC;
+      --card:       #FFFFFF;
+      --ink:        #2B2118;
+      --ink-soft:   #6B5F55;
+      --ink-mute:   #9A8F85;
+      --rule:       rgba(43, 33, 24, 0.10);
+
+      --amber:      #B4703A;
+      --sage:       #5F7355;
     }
 
-    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Inter', system-ui, -apple-system, sans-serif; }
+    * {
+      box-sizing: border-box; margin: 0; padding: 0;
+      font-family: 'Roboto', system-ui, -apple-system, sans-serif;
+    }
 
     body {
-      width: 520px;
-      height: 560px;
-      background: var(--bg-base);
-      color: var(--text-primary);
-      display: flex;
-      overflow: hidden;
+      width: 520px; height: 560px;
+      background: var(--paper);
+      color: var(--ink);
+      display: flex; overflow: hidden;
     }
 
+    /* ── Sidebar: deep maroon field ───────────────────────────────────────── */
     aside {
-      width: 155px;
-      background: var(--bg-sidebar);
-      border-right: 1px solid var(--border-subtle);
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-      padding: 20px 12px;
+      width: 158px; background: var(--maroon-deep);
+      display: flex; flex-direction: column; justify-content: space-between;
+      padding: 20px 0 16px;
     }
 
-    .brand { display: flex; align-items: center; gap: 8px; padding-left: 4px; margin-bottom: 24px; }
-    .brand-logo { font-size: 18px; }
+    .brand { padding: 0 16px; margin-bottom: 26px; }
+    .brand-mark { display: block; margin: 0 auto 10px; }
     .brand-title {
-      font-size: 13px; font-weight: 800; letter-spacing: 0.5px;
-      background: linear-gradient(135deg, var(--accent-indigo), var(--accent-purple));
-      -webkit-background-clip: text;
-      -webkit-text-fill-color: transparent;
+      font-family: 'Roboto Condensed', 'Roboto', sans-serif;
+      font-size: 13px; font-weight: 700; letter-spacing: 0.22em;
+      color: #F5EDEA; text-align: center; text-transform: uppercase;
+    }
+    .brand-rule {
+      height: 1px; background: rgba(245, 237, 234, 0.22);
+      margin: 12px 14px 0;
     }
 
-    .nav-group { display: flex; flex-direction: column; gap: 8px; flex-grow: 1; }
+    .nav-group { display: flex; flex-direction: column; gap: 2px; padding: 0 10px; flex-grow: 1; }
 
     .tab-btn {
-      width: 100%; background: transparent; border: 1px solid transparent;
-      color: var(--text-muted); padding: 10px 12px; border-radius: 8px;
-      cursor: pointer; display: flex; align-items: center; gap: 10px;
-      font-size: 12px; font-weight: 500; transition: all 0.2s ease; text-align: left;
+      width: 100%; background: transparent; border: none;
+      border-left: 2px solid transparent;
+      color: rgba(245, 237, 234, 0.62);
+      padding: 11px 12px; cursor: pointer; text-align: left;
+      font-family: 'Roboto Condensed', 'Roboto', sans-serif;
+      font-size: 11px; font-weight: 500; letter-spacing: 0.13em;
+      text-transform: uppercase; transition: color 0.18s, border-color 0.18s;
     }
-    .tab-btn:hover { background: rgba(255,255,255,0.03); color: var(--text-primary); }
+    .tab-btn:hover { color: #F5EDEA; }
     .tab-btn.active {
-      background: rgba(99,102,241,0.1); border-color: rgba(99,102,241,0.25);
-      color: #fff; font-weight: 600;
+      color: #FFFFFF; font-weight: 700;
+      border-left-color: #E8C9CF;
+    }
+    .tab-btn:focus-visible { outline: 2px solid #E8C9CF; outline-offset: -2px; }
+
+    /* Indented child tab, marked with a short connector rule. */
+    .tab-sub {
+      padding-left: 26px; font-size: 10px;
+      letter-spacing: 0.11em; position: relative;
+    }
+    .tab-sub::before {
+      content: ""; position: absolute; left: 13px; top: 50%;
+      width: 7px; height: 1px; background: rgba(245, 237, 234, 0.35);
     }
 
-    .sidebar-footer { border-top: 1px solid var(--border-subtle); padding-top: 14px; }
-    .status-container { display: flex; align-items: center; gap: 8px; padding: 4px; }
+    /* ── Audit overview ───────────────────────────────────────────────────── */
+    /* Verdict band: the single answer the reader wants before any detail. */
+    .verdict-band {
+      background: var(--maroon-deep); color: #F5EDEA;
+      padding: 16px 17px; margin-bottom: 12px;
+    }
+    .verdict-label {
+      font-family: 'Roboto Condensed', 'Roboto', sans-serif;
+      font-size: 9px; font-weight: 700; letter-spacing: 0.2em;
+      text-transform: uppercase; color: #E8C9CF; margin-bottom: 8px;
+    }
+    .verdict-headline {
+      font-family: 'Roboto Condensed', 'Roboto', sans-serif;
+      font-size: 21px; font-weight: 700; line-height: 1.1;
+      text-transform: uppercase;
+    }
+
+    /* Severity ledger: three counts, weighted by what each costs the reader. */
+    .ledger { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 12px; }
+    .ledger-cell {
+      background: var(--card); border: 1px solid var(--rule);
+      border-top: 3px solid var(--ink-mute); padding: 10px 11px;
+    }
+    .ledger-cell.high { border-top-color: var(--maroon); }
+    .ledger-cell.mid  { border-top-color: var(--amber); }
+    .ledger-num {
+      font-family: 'Roboto Condensed', 'Roboto', sans-serif;
+      font-size: 24px; font-weight: 700; line-height: 1; color: var(--ink);
+    }
+    .ledger-cell.high .ledger-num { color: var(--maroon); }
+    .ledger-cell.mid  .ledger-num { color: var(--amber); }
+    .ledger-cap {
+      font-family: 'Roboto Condensed', 'Roboto', sans-serif;
+      font-size: 8.5px; font-weight: 700; letter-spacing: 0.12em;
+      text-transform: uppercase; color: var(--ink-mute); margin-top: 5px;
+    }
+
+    /* Clickable category rows. Each expands to explain that pattern. */
+    .cat-row {
+      width: 100%; background: transparent; border: none;
+      border-bottom: 1px solid var(--rule); padding: 9px 2px;
+      display: flex; align-items: center; gap: 9px; cursor: pointer;
+      text-align: left; transition: background 0.15s;
+    }
+    .cat-row:hover { background: var(--maroon-wash); }
+    .cat-row:focus-visible { outline: 2px solid var(--maroon); outline-offset: -2px; }
+    .cat-row[aria-expanded="true"] { background: var(--maroon-wash); }
+
+    .cat-chip { width: 3px; height: 22px; flex-shrink: 0; background: var(--ink-mute); }
+    .cat-chip.sev-3 { background: var(--maroon); }
+    .cat-chip.sev-2 { background: var(--amber); }
+
+    .cat-name {
+      font-family: 'Roboto Condensed', 'Roboto', sans-serif;
+      font-size: 11px; font-weight: 700; letter-spacing: 0.06em;
+      text-transform: uppercase; color: var(--ink);
+      width: 108px; flex-shrink: 0;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .cat-track { flex-grow: 1; background: rgba(43,33,24,0.07); height: 7px; }
+    .cat-fill { height: 100%; background: var(--maroon); }
+    .cat-fill.sev-2 { background: var(--amber); }
+    .cat-fill.sev-1 { background: var(--ink-mute); }
+    .cat-count {
+      font-family: 'Roboto Mono', monospace; font-size: 10px;
+      color: var(--ink-soft); width: 16px; text-align: right; flex-shrink: 0;
+    }
+    .cat-caret {
+      font-family: 'Roboto Mono', monospace; font-size: 9px;
+      color: var(--ink-mute); width: 10px; flex-shrink: 0;
+    }
+
+    /* Expanded explanation for one category. */
+    .cat-detail {
+      background: var(--paper); border-left: 3px solid var(--maroon-line);
+      padding: 11px 13px; margin: 0 0 2px 12px;
+    }
+    .cat-detail-label {
+      font-family: 'Roboto Condensed', 'Roboto', sans-serif;
+      font-size: 8.5px; font-weight: 700; letter-spacing: 0.14em;
+      text-transform: uppercase; color: var(--maroon); margin-bottom: 5px;
+    }
+    .cat-detail-text { font-size: 11.5px; line-height: 1.55; color: var(--ink-soft); margin-bottom: 9px; }
+    .cat-detail-quote {
+      font-size: 11.5px; line-height: 1.55; color: var(--ink);
+      border-left: 2px solid var(--maroon-line); padding-left: 10px;
+    }
+    .cat-detail-more {
+      font-family: 'Roboto Mono', monospace; font-size: 9.5px;
+      color: var(--ink-mute); margin-top: 7px;
+    }
+
+    .sidebar-footer { padding: 12px 16px 0; margin: 0 8px; border-top: 1px solid rgba(245,237,234,0.16); }
+    .status-container { display: flex; align-items: center; gap: 7px; }
     .status-dot {
-      width: 7px; height: 7px; background: var(--accent-rose);
-      border-radius: 50%; box-shadow: 0 0 8px var(--accent-rose); transition: all 0.3s ease;
+      width: 6px; height: 6px; border-radius: 50%;
+      background: #C98B98; transition: background 0.3s;
     }
-    .status-dot.active { background: var(--accent-emerald); box-shadow: 0 0 10px var(--accent-emerald); }
-    #status-text { font-size: 10px; font-weight: 700; letter-spacing: 0.3px; color: var(--text-muted); }
+    .status-dot.active { background: #E8C9CF; }
+    #status-text {
+      font-family: 'Roboto Mono', monospace;
+      font-size: 9px; letter-spacing: 0.1em;
+      color: rgba(245, 237, 234, 0.55);
+    }
 
+    /* ── Main: paper surface ──────────────────────────────────────────────── */
     main {
-      flex-grow: 1; height: 100%; padding: 24px;
+      flex-grow: 1; height: 100%; padding: 24px 22px;
       display: flex; flex-direction: column; overflow-y: auto;
     }
 
     .view-panel { display: none; flex-direction: column; height: 100%; }
     .view-panel.active { display: flex; }
 
-    .view-header { margin-bottom: 20px; }
-    .view-title { font-size: 18px; font-weight: 700; color: #fff; }
-    .view-desc { font-size: 11px; color: var(--text-muted); margin-top: 2px; }
-
-    .action-card {
-      background: var(--bg-card); border: 1px solid var(--border-subtle);
-      border-radius: 12px; padding: 16px; backdrop-filter: blur(8px);
-      box-shadow: 0 4px 20px rgba(0,0,0,0.15); margin-bottom: 16px;
+    .view-header { margin-bottom: 18px; }
+    .eyebrow {
+      font-family: 'Roboto Condensed', 'Roboto', sans-serif;
+      font-size: 9px; font-weight: 700; letter-spacing: 0.2em;
+      text-transform: uppercase; color: var(--maroon);
+      margin-bottom: 5px;
     }
+    .view-title {
+      font-family: 'Roboto Condensed', 'Roboto', sans-serif;
+      font-size: 27px; font-weight: 700; line-height: 1.05;
+      color: var(--ink); text-transform: uppercase;
+    }
+    .view-desc {
+      font-size: 11.5px; line-height: 1.5; color: var(--ink-soft);
+      margin-top: 7px; max-width: 40ch;
+    }
+
+    /* ── Primary action ───────────────────────────────────────────────────── */
+    .action-card { margin-bottom: 16px; }
 
     .btn-primary {
-      width: 100%; background: linear-gradient(135deg, var(--accent-indigo), var(--accent-purple));
-      color: #fff; border: none; padding: 12px; font-size: 12px; font-weight: 600;
-      border-radius: 8px; cursor: pointer; display: flex; align-items: center;
-      justify-content: center; gap: 8px; transition: transform 0.15s, opacity 0.15s;
+      width: 100%; background: var(--maroon); color: #FFF;
+      border: none; padding: 13px; cursor: pointer;
+      font-family: 'Roboto Condensed', 'Roboto', sans-serif;
+      font-size: 12px; font-weight: 700; letter-spacing: 0.14em;
+      text-transform: uppercase;
+      display: flex; align-items: center; justify-content: center; gap: 9px;
+      transition: background 0.18s;
     }
-    .btn-primary:hover { opacity: 0.95; }
-    .btn-primary:active { transform: scale(0.98); }
-    .btn-primary:disabled { background: #1e293b; color: #64748b; cursor: not-allowed; transform: none; opacity: 0.5; }
+    .btn-primary:hover:not(:disabled) { background: var(--maroon-bright); }
+    .btn-primary:disabled { background: #CFC6BD; color: #FFF; cursor: not-allowed; }
+    .btn-primary:focus-visible { outline: 2px solid var(--maroon); outline-offset: 2px; }
 
+    /* ── Results feed ─────────────────────────────────────────────────────── */
     .data-feed {
-      flex-grow: 1; overflow-y: auto; border: 1px solid var(--border-subtle);
-      background: rgba(0,0,0,0.15); border-radius: 10px; padding: 12px;
-      display: flex; flex-direction: column; gap: 10px; max-height: 290px;
+      flex-grow: 1; overflow-y: auto;
+      display: flex; flex-direction: column; gap: 10px;
+      max-height: 320px; padding-right: 2px;
     }
 
     .empty-state {
-      display: flex; flex-direction: column; align-items: center; justify-content: center;
-      height: 100%; text-align: center; color: var(--text-muted); padding: 20px;
+      display: flex; flex-direction: column; align-items: center;
+      justify-content: center; height: 100%; text-align: center;
+      color: var(--ink-mute); padding: 28px 20px;
+      border: 1px dashed var(--rule);
     }
-    .empty-icon { font-size: 24px; margin-bottom: 8px; opacity: 0.7; }
-    .empty-text { font-size: 11px; }
+    .empty-icon { font-size: 20px; margin-bottom: 8px; opacity: 0.5; }
+    .empty-text { font-size: 11.5px; line-height: 1.5; max-width: 32ch; }
 
+    /* Signature element: a severity rail on the card's left edge. Its weight
+       encodes how much the clause costs the reader, not model confidence. */
     .pattern-card {
-      background: rgba(244,63,94,0.03); border: 1px solid rgba(244,63,94,0.15);
-      border-radius: 8px; padding: 10px 12px; transition: border-color 0.2s;
+      background: var(--card);
+      border: 1px solid var(--rule);
+      border-left: 3px solid var(--maroon);
+      padding: 13px 15px;
     }
-    .pattern-card:hover { border-color: rgba(244,63,94,0.3); }
-    .card-meta { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+    .pattern-card.sev-3 { border-left-width: 6px; border-left-color: var(--maroon); }
+    .pattern-card.sev-2 { border-left-width: 4px; border-left-color: var(--amber); }
+    .pattern-card.sev-1 { border-left-width: 2px; border-left-color: var(--ink-mute); }
+
+    .card-meta {
+      display: flex; justify-content: space-between; align-items: baseline;
+      margin-bottom: 8px; gap: 10px;
+    }
     .badge-danger {
-      background: rgba(244,63,94,0.12); color: #fca5a5; font-size: 9px;
-      font-weight: 700; padding: 2px 6px; border-radius: 4px; text-transform: uppercase;
+      font-family: 'Roboto Condensed', 'Roboto', sans-serif;
+      font-size: 10px; font-weight: 700; letter-spacing: 0.13em;
+      text-transform: uppercase; color: var(--maroon);
     }
-    .confidence-text { font-size: 10px; color: var(--text-muted); }
-    .card-body-text { font-size: 11px; line-height: 1.5; color: #e2e8f0; }
-
-    .summary-scrollfield { font-size: 11.5px; line-height: 1.6; color: #e2e8f0; }
-    .summary-scrollfield h3 { font-size: 12.5px; color: #fff; margin: 14px 0 6px; font-weight: 600; }
-    .summary-scrollfield h3:first-child { margin-top: 0; }
-
-    .form-group { margin-bottom: 14px; }
-    .form-label { display: block; font-size: 11px; font-weight: 600; color: var(--text-muted); margin-bottom: 6px; }
-    .form-textarea {
-      width: 100%; height: 75px; background: var(--bg-input); border: 1px solid var(--border-subtle);
-      border-radius: 8px; padding: 10px; color: #fff; font-size: 11px; resize: none;
-      outline: none; transition: border-color 0.2s;
+    .confidence-text {
+      font-family: 'Roboto Mono', monospace;
+      font-size: 9.5px; color: var(--ink-mute); white-space: nowrap;
     }
-    .form-textarea:focus { border-color: var(--accent-indigo); }
-    .form-select {
-      width: 100%; background: var(--bg-input); border: 1px solid var(--border-subtle);
-      border-radius: 8px; padding: 10px; color: #fff; font-size: 11px; outline: none; cursor: pointer;
+    .sev-tag { font-weight: 700; letter-spacing: 0.04em; }
+
+    .card-body-text { font-size: 11.5px; line-height: 1.55; color: var(--ink-soft); }
+
+    /* Clause text is what the reader came for, so it is the largest and
+       darkest type on the card. */
+    .clause-quote {
+      font-size: 12.5px; line-height: 1.6; color: var(--ink);
+      border-left: 2px solid var(--maroon-line);
+      padding-left: 11px; margin-top: 9px;
     }
 
+    /* ── Summary banner ───────────────────────────────────────────────────── */
+    .summary-band {
+      background: var(--maroon-deep); color: #F5EDEA;
+      padding: 15px 17px; margin-bottom: 14px;
+    }
+    .summary-eyebrow {
+      font-family: 'Roboto Condensed', 'Roboto', sans-serif;
+      font-size: 9px; font-weight: 700; letter-spacing: 0.2em;
+      text-transform: uppercase; color: #E8C9CF; margin-bottom: 7px;
+    }
+    .summary-sentence { font-size: 12.5px; line-height: 1.55; margin-bottom: 9px; }
+    .summary-count {
+      font-family: 'Roboto Mono', monospace;
+      font-size: 9.5px; color: rgba(245, 237, 234, 0.6);
+      padding-top: 8px; border-top: 1px solid rgba(245, 237, 234, 0.18);
+    }
+    .summary-high { color: #E8C9CF; font-weight: 700; }
+
+    /* ── Error banner ─────────────────────────────────────────────────────── */
     #global-error-banner {
-      display: none; background: rgba(244,63,94,0.1); border: 1px solid rgba(244,63,94,0.2);
-      border-radius: 8px; padding: 10px; color: #fca5a5; font-size: 11px; margin-bottom: 14px;
+      display: none; background: var(--maroon-wash);
+      border-left: 3px solid var(--maroon);
+      padding: 10px 12px; color: var(--maroon);
+      font-size: 11px; line-height: 1.45; margin-bottom: 14px;
     }
 
     .loader {
-      width: 20px; height: 20px; border: 2px solid rgba(255,255,255,0.1);
-      border-radius: 50%; border-top-color: #fff; animation: spin 0.7s linear infinite;
+      width: 15px; height: 15px; border: 2px solid rgba(255,255,255,0.3);
+      border-radius: 50%; border-top-color: #FFF;
+      animation: spin 0.7s linear infinite;
     }
     @keyframes spin { to { transform: rotate(360deg); } }
-
-    .stat-card {
-      background: var(--bg-card); border: 1px solid var(--border-subtle);
-      border-radius: 10px; padding: 10px 12px;
+    @media (prefers-reduced-motion: reduce) {
+      * { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
     }
-    .stat-label { font-size: 10px; color: var(--text-muted); margin: 0 0 4px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; }
-    .stat-value { font-size: 20px; font-weight: 700; color: #fff; margin: 0; }
 
-    .chart-card {
-      background: var(--bg-card); border: 1px solid var(--border-subtle);
-      border-radius: 10px; padding: 12px;
+    /* ── Stats ────────────────────────────────────────────────────────────── */
+    .stat-card { background: var(--card); border: 1px solid var(--rule); padding: 11px 13px; }
+    .stat-label {
+      font-family: 'Roboto Condensed', 'Roboto', sans-serif;
+      font-size: 9px; font-weight: 700; letter-spacing: 0.14em;
+      text-transform: uppercase; color: var(--ink-mute); margin: 0 0 5px;
     }
-    .chart-title { font-size: 11px; font-weight: 700; color: var(--text-muted); margin: 0 0 10px; text-transform: uppercase; letter-spacing: 0.04em; }
+    .stat-value {
+      font-family: 'Roboto Condensed', 'Roboto', sans-serif;
+      font-size: 23px; font-weight: 700; color: var(--maroon); margin: 0;
+      line-height: 1;
+    }
+
+    .chart-card { background: var(--card); border: 1px solid var(--rule); padding: 13px; }
+    #chart-daily { width: 100%; display: block; }
+    .chart-title {
+      font-family: 'Roboto Condensed', 'Roboto', sans-serif;
+      font-size: 9px; font-weight: 700; letter-spacing: 0.14em;
+      text-transform: uppercase; color: var(--ink-mute); margin: 0 0 11px;
+    }
 
     .bar-row { display: flex; align-items: center; gap: 8px; margin-bottom: 7px; }
-    .bar-label { font-size: 10px; color: var(--text-muted); width: 90px; flex-shrink: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .bar-track { flex-grow: 1; background: rgba(255,255,255,0.05); border-radius: 4px; height: 8px; overflow: hidden; }
-    .bar-fill { height: 100%; border-radius: 4px; background: linear-gradient(90deg, var(--accent-indigo), var(--accent-purple)); transition: width 0.4s ease; }
-    .bar-count { font-size: 10px; color: var(--text-muted); width: 24px; text-align: right; flex-shrink: 0; }
+    .bar-label { font-size: 10px; color: var(--ink-soft); width: 88px; flex-shrink: 0;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .bar-track { flex-grow: 1; background: rgba(43,33,24,0.07); height: 7px; overflow: hidden; }
+    .bar-fill { height: 100%; background: var(--maroon); transition: width 0.4s ease; }
+    .bar-count { font-family: 'Roboto Mono', monospace; font-size: 9.5px;
+      color: var(--ink-mute); width: 24px; text-align: right; flex-shrink: 0; }
 
-    .site-row { display: flex; justify-content: space-between; align-items: center; padding: 5px 0; border-bottom: 1px solid var(--border-subtle); }
+    .site-row { display: flex; justify-content: space-between; align-items: center;
+      padding: 6px 0; border-bottom: 1px solid var(--rule); }
     .site-row:last-child { border-bottom: none; }
-    .site-name { font-size: 11px; color: var(--text-primary); }
-    .site-meta { font-size: 10px; color: var(--text-muted); text-align: right; }
+    .site-name { font-size: 11px; color: var(--ink); }
+    .site-meta { font-family: 'Roboto Mono', monospace; font-size: 9.5px;
+      color: var(--ink-mute); text-align: right; }
+
+    .btn-ghost {
+      width: 100%; padding: 9px; cursor: pointer; margin-top: 4px;
+      background: transparent; border: 1px solid var(--maroon-line);
+      color: var(--maroon);
+      font-family: 'Roboto Condensed', 'Roboto', sans-serif;
+      font-size: 10px; font-weight: 700; letter-spacing: 0.13em;
+      text-transform: uppercase; transition: background 0.18s;
+    }
+    .btn-ghost:hover { background: var(--maroon-wash); }
+
+    ::-webkit-scrollbar { width: 7px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(43,33,24,0.16); }
+    ::-webkit-scrollbar-thumb:hover { background: rgba(43,33,24,0.28); }
   </style>
 </head>
 <body>
@@ -183,20 +377,56 @@
   <aside>
     <div class="sidebar-top">
       <div class="brand">
-        <span class="brand-logo">🛡️</span>
-        <span class="brand-title">MindShield</span>
+        <!-- CogniCode mark: connected node network, recreated as inline SVG -->
+        <svg class="brand-mark" width="52" height="52" viewBox="0 0 100 100" fill="none"
+             xmlns="http://www.w3.org/2000/svg" role="img" aria-label="CogniCode">
+          <g stroke="#E8C9CF" stroke-width="2.4">
+            <path d="M50 22 L50 55"/>
+            <path d="M50 55 L28 42"/>
+            <path d="M50 55 L74 46"/>
+            <path d="M50 55 L78 66"/>
+            <path d="M50 55 L50 82"/>
+            <path d="M28 42 L18 34"/>
+            <path d="M28 42 L20 60"/>
+            <path d="M28 42 L40 30"/>
+            <path d="M40 30 L50 22"/>
+            <path d="M40 30 L30 20"/>
+            <path d="M74 46 L64 38"/>
+            <path d="M74 46 L82 34"/>
+            <path d="M64 38 L50 22"/>
+            <path d="M36 66 L28 42"/>
+            <path d="M36 66 L50 55"/>
+          </g>
+          <g fill="#5C1F30" stroke="#E8C9CF" stroke-width="2.4">
+            <circle cx="50" cy="22" r="6"/>
+            <circle cx="50" cy="55" r="7"/>
+            <circle cx="28" cy="42" r="6.5"/>
+            <circle cx="74" cy="46" r="6.5"/>
+            <circle cx="40" cy="30" r="4"/>
+            <circle cx="64" cy="38" r="4.5"/>
+            <circle cx="30" cy="20" r="3.5"/>
+            <circle cx="18" cy="34" r="3.5"/>
+            <circle cx="20" cy="60" r="4.5"/>
+            <circle cx="82" cy="34" r="3.5"/>
+            <circle cx="78" cy="66" r="4"/>
+            <circle cx="50" cy="82" r="4.5"/>
+            <circle cx="36" cy="66" r="3.5"/>
+          </g>
+        </svg>
+        <div class="brand-title">MindShield</div>
+        <div class="brand-rule"></div>
       </div>
       <nav class="nav-group">
-        <button id="nav-tab-scanner" class="tab-btn active"><span>🔍</span> Scanner</button>
-        <button id="nav-tab-terms" class="tab-btn"><span>📄</span> Audit Terms</button>
-        <button id="nav-tab-retrain" class="tab-btn"><span>⚙️</span> Model Tuning</button>
-        <button id="nav-tab-stats" class="tab-btn"><span>📊</span> My Stats</button>
+        <button id="nav-tab-scanner" class="tab-btn active">Scanner</button>
+        <button id="nav-tab-terms" class="tab-btn">Understand Terms</button>
+        <button id="nav-tab-terms-details" class="tab-btn tab-sub">Details</button>
+        <button id="nav-tab-stats" class="tab-btn">My Stats</button>
       </nav>
     </div>
     <div class="sidebar-footer">
       <div class="status-container">
         <div id="status-pulse" class="status-dot"></div>
-        <span id="status-text">LOADING...</span>
+        <span id="status-text">LOADING</span>
       </div>
     </div>
   </aside>
@@ -206,127 +436,102 @@
 
     <div id="tab-scanner-view" class="view-panel active">
       <div class="view-header">
+        <p class="eyebrow">Local analysis</p>
         <h2 class="view-title">Dark Pattern Scan</h2>
-        <p class="view-desc">Scrapes page elements and classifies them with the local ML model.</p>
+        <p class="view-desc">Reads the elements on this page and classifies them with the on-device model.</p>
       </div>
       <div class="action-card">
-        <button id="btn-run-scan" class="btn-primary" disabled>
-          <span>🚀</span> Analyze Page Elements
-        </button>
+        <button id="btn-run-scan" class="btn-primary" disabled>Analyze this page</button>
       </div>
       <div id="scan-feed-container" class="data-feed">
         <div class="empty-state">
-          <span class="empty-icon">🛡️</span>
-          <p class="empty-text">No scans run yet. Click above to start.</p>
+          <span class="empty-icon">◇</span>
+          <p class="empty-text">Run a scan to see which elements on this page use manipulative design.</p>
         </div>
       </div>
     </div>
 
     <div id="tab-terms-view" class="view-panel">
       <div class="view-header">
+        <p class="eyebrow">Local analysis</p>
         <h2 class="view-title">Terms &amp; Privacy</h2>
-        <p class="view-desc">Strips layout noise and summarizes core user liability risks.</p>
+        <p class="view-desc">Flags clauses that affect your rights. Nothing leaves your browser.</p>
       </div>
       <div class="action-card">
-        <button id="btn-run-terms" class="btn-primary">
-          <span>⚖️</span> Audit Policy Content
-        </button>
+        <button id="btn-run-terms" class="btn-primary">Understand this policy</button>
+      </div>
+      <div id="terms-overview-container" class="data-feed">
+        <div class="empty-state">
+          <span class="empty-icon">§</span>
+          <p class="empty-text">Open a terms of service or privacy policy page, then run the model.</p>
+        </div>
+      </div>
+    </div>
+
+    <div id="tab-terms-details-view" class="view-panel">
+      <div class="view-header">
+        <p class="eyebrow">Understand terms</p>
+        <h2 class="view-title">Details</h2>
+        <p class="view-desc">Every flagged clause, ordered by how much it affects you.</p>
+      </div>
+      <div class="action-card">
+        <button id="btn-run-terms-details" class="btn-primary">Understand this policy</button>
       </div>
       <div id="terms-feed-container" class="data-feed">
         <div class="empty-state">
-          <span class="empty-icon">📄</span>
-          <p class="empty-text">Navigate to a Terms or Privacy page, then click above.</p>
+          <span class="empty-icon">§</span>
+          <p class="empty-text">Run the model to see every flagged clause.</p>
         </div>
       </div>
     </div>
 
-    <div id="tab-retrain-view" class="view-panel">
-      <div class="view-header">
-        <h2 class="view-title">Model Alignment</h2>
-        <p class="view-desc">Submit corrections to retrain and sharpen the local classifier.</p>
-      </div>
-      <div class="action-card" style="flex-grow:1;display:flex;flex-direction:column;margin-bottom:0;">
-        <div class="form-group">
-          <label class="form-label">Deceptive Text Element</label>
-          <textarea id="field-raw-pattern" class="form-textarea" placeholder="e.g. 'Only 2 left! Complete checkout within 2 minutes.'"></textarea>
-        </div>
-        <div class="form-group">
-          <label class="form-label">Target Category</label>
-          <select id="field-target-category" class="form-select">
-            <option value="Urgency">Urgency / Scarcity</option>
-            <option value="Misdirection">Misdirection</option>
-            <option value="Confirmshaming">Confirmshaming</option>
-            <option value="Preselection">Preselection</option>
-            <option value="Social Proof">Social Proof</option>
-            <option value="Hidden Costs">Hidden Costs / Forced Continuity</option>
-            <option value="Not Dark Pattern">Not a Dark Pattern (Correction)</option>
-          </select>
-        </div>
-        <button id="btn-run-retrain" class="btn-primary" style="margin-top:auto;">
-          <span>⚙️</span> Submit &amp; Retrain Pipeline
-        </button>
-      </div>
-    </div>
-
-    <!-- Stats dashboard -->
     <div id="tab-stats-view" class="view-panel">
-      <div class="view-header" style="margin-bottom:12px;">
+      <div class="view-header" style="margin-bottom:14px;">
+        <p class="eyebrow">Your record</p>
         <h2 class="view-title">My Stats</h2>
-        <p class="view-desc">Dark patterns detected and time spent across sites.</p>
+        <p class="view-desc">What you have encountered across the sites you visit.</p>
       </div>
 
-      <!-- Summary cards -->
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px;">
         <div class="stat-card">
-          <p class="stat-label">Total Detected</p>
+          <p class="stat-label">Total detected</p>
           <p class="stat-value" id="stat-total-patterns">—</p>
         </div>
         <div class="stat-card">
-          <p class="stat-label">Total Scans</p>
+          <p class="stat-label">Total scans</p>
           <p class="stat-value" id="stat-total-scans">—</p>
         </div>
         <div class="stat-card">
-          <p class="stat-label">Most Common</p>
-          <p class="stat-value" id="stat-top-category" style="font-size:11px;">—</p>
+          <p class="stat-label">Most common</p>
+          <p class="stat-value" id="stat-top-category" style="font-size:12px;">—</p>
         </div>
         <div class="stat-card">
-          <p class="stat-label">Tracking Since</p>
-          <p class="stat-value" id="stat-since" style="font-size:11px;">—</p>
+          <p class="stat-label">Tracking since</p>
+          <p class="stat-value" id="stat-since" style="font-size:12px;">—</p>
         </div>
       </div>
 
-      <!-- Charts area -->
       <div style="flex-grow:1;overflow-y:auto;display:flex;flex-direction:column;gap:10px;">
-
-        <!-- Bar chart: patterns by category -->
         <div class="chart-card">
-          <p class="chart-title">Patterns by Category</p>
-          <div id="chart-categories" style="padding:4px 0;"></div>
+          <p class="chart-title">Patterns by category</p>
+          <div id="chart-categories" style="padding:2px 0;"></div>
         </div>
-
-        <!-- Bar chart: last 7 days -->
         <div class="chart-card">
-          <p class="chart-title">Last 7 Days</p>
-          <canvas id="chart-daily" height="80"></canvas>
+          <p class="chart-title">Last 7 days</p>
+          <canvas id="chart-daily"></canvas>
         </div>
-
-        <!-- Top sites table -->
         <div class="chart-card">
-          <p class="chart-title">Top Sites</p>
+          <p class="chart-title">Top sites</p>
           <div id="chart-sites"></div>
         </div>
-
-        <!-- Clear button -->
-        <button id="btn-clear-stats" style="width:100%;padding:8px;font-size:11px;font-weight:600;border-radius:8px;border:1px solid rgba(244,63,94,0.3);background:transparent;color:#f43f5e;cursor:pointer;margin-top:4px;">
-          Clear All Stats
-        </button>
+        <button id="btn-clear-stats" class="btn-ghost">Clear all stats</button>
       </div>
     </div>
 
   </main>
 
-  <!-- Load classifier first, then popup logic -->
   <script src="classifier.js"></script>
+  <script src="terms_classifier.js"></script>
   <script src="stats.js"></script>
   <script src="popup.js"></script>
 </body>

@@ -1,8 +1,7 @@
-// MindShield Popup — v3.2 serverless edition
-// All classification now happens in-browser via classifier.js (loaded in background worker).
-// The Flask server is only needed for the Terms & Privacy auditor tab (Claude API).
+// MindShield Popup — v4.0
+// Fully local. All classification runs in-browser (classifier.js,
+// terms_classifier.js). No server, no network calls.
 
-const API_BASE = "http://127.0.0.1:5000";
 
 document.addEventListener("DOMContentLoaded", () => {
   initTabs();
@@ -10,8 +9,8 @@ document.addEventListener("DOMContentLoaded", () => {
   checkModelStatus();
 });
 
-// ── Model status (replaces backend health check) ───────────────────────────────
-// Instead of pinging Flask, we ask the background worker if the model is loaded.
+// ── Model status ───────────────────────────────────────────────────────────────
+// Confirms the in-browser model files are present and loadable.
 
 async function checkModelStatus() {
   const pulse = document.getElementById("status-pulse");
@@ -37,10 +36,10 @@ async function checkModelStatus() {
 
 function initTabs() {
   const tabs = [
-    { btn: "nav-tab-scanner", view: "tab-scanner-view" },
-    { btn: "nav-tab-terms",   view: "tab-terms-view"   },
-    { btn: "nav-tab-retrain", view: "tab-retrain-view" },
-    { btn: "nav-tab-stats",   view: "tab-stats-view"   }
+    { btn: "nav-tab-scanner",       view: "tab-scanner-view"       },
+    { btn: "nav-tab-terms",         view: "tab-terms-view"         },
+    { btn: "nav-tab-terms-details", view: "tab-terms-details-view" },
+    { btn: "nav-tab-stats",         view: "tab-stats-view"         }
   ];
   tabs.forEach(({ btn, view }) => {
     const trigger = document.getElementById(btn);
@@ -61,8 +60,8 @@ function initTabs() {
 
 function initActions() {
   document.getElementById("btn-run-scan")?.addEventListener("click", executeDOMScan);
-  document.getElementById("btn-run-terms")?.addEventListener("click", executeTermsAudit);
-  document.getElementById("btn-run-retrain")?.addEventListener("click", executeModelRetrain);
+  document.getElementById("btn-run-terms")?.addEventListener("click", () => executeTermsAudit("overview"));
+  document.getElementById("btn-run-terms-details")?.addEventListener("click", () => executeTermsAudit("details"));
   document.getElementById("btn-clear-stats")?.addEventListener("click", async () => {
     if (confirm("Clear all MindShield stats? This cannot be undone.")) {
       await clearStats();
@@ -72,8 +71,8 @@ function initActions() {
 }
 
 // ── Scanner ────────────────────────────────────────────────────────────────────
-// Flow: scrape DOM via content.js → send to background worker → worker classifies
-// in-browser via classifier.js → results back to popup → highlight on page
+// Flow: scrape DOM via content.js -> send to background worker -> workerr classifies
+// in-browser via classifier.js -> results back to popup -> highlight on page
 
 async function executeDOMScan() {
   const container = document.getElementById("scan-feed-container");
@@ -173,8 +172,8 @@ async function executeDOMScan() {
     // Add "Scan More" button — scrolls page down and re-scans
     // Useful for infinite scroll feeds where content loads as you scroll
     const moreBtn = document.createElement("button");
-    moreBtn.style.cssText = "width:100%;margin-top:8px;padding:8px;font-size:11px;font-weight:600;border-radius:8px;border:1px solid rgba(255,255,255,0.1);background:transparent;color:var(--text-muted);cursor:pointer;";
-    moreBtn.textContent = "↓ Scroll & Scan More";
+    moreBtn.style.cssText = "width:100%;margin-top:8px;padding:8px;font-size:11px;font-weight:600;border-radius:8px;border:1px solid rgba(255,255,255,0.1);background:transparent;color:var(--ink-mute);cursor:pointer;";
+    moreBtn.textContent = "Scroll & scan more";
     moreBtn.addEventListener("click", async () => {
       // Scroll the page down one viewport height, wait for new content, re-scan
       await chrome.tabs.sendMessage(tab.id, { action: "SCROLL_AND_WAIT" });
@@ -183,7 +182,7 @@ async function executeDOMScan() {
     container.appendChild(moreBtn);
 
   } catch (err) {
-    container.innerHTML = createEmptyState("❌", "Scan failed.");
+    container.innerHTML = createEmptyState("!", "Scan failed.");
     showError(err.message);
   } finally {
     scanBtn.disabled = false;
@@ -191,14 +190,23 @@ async function executeDOMScan() {
 }
 
 // ── Terms auditor ──────────────────────────────────────────────────────────────
-// This tab still uses Flask + Claude API — summarizing legal text requires
-// a large language model, which can't reasonably be bundled in the extension.
+// Fully in-browser. Splits the policy into clauses and classifies each with the
+// local CLAUDETTE-trained model (terms_classifier.js). No server, no API key.
 
-async function executeTermsAudit() {
-  const container = document.getElementById("terms-feed-container");
-  const btn = document.getElementById("btn-run-terms");
-  container.innerHTML = createLoadingSpinner("Extracting policy text…");
-  btn.disabled = true;
+// Runs the audit and fills BOTH views, so it does not matter which tab the
+// user started from. Either button lands the same results in both places.
+async function executeTermsAudit(originTab) {
+  const overview = document.getElementById("terms-overview-container");
+  const details = document.getElementById("terms-feed-container");
+  const buttons = [
+    document.getElementById("btn-run-terms"),
+    document.getElementById("btn-run-terms-details")
+  ].filter(Boolean);
+
+  // Show progress in whichever view the user is looking at.
+  const active = originTab === "details" ? details : overview;
+  active.innerHTML = createLoadingSpinner("Reading the policy…");
+  buttons.forEach(b => b.disabled = true);
   hideError();
 
   try {
@@ -209,80 +217,177 @@ async function executeTermsAudit() {
 
     const scrapeRes = await chrome.tabs.sendMessage(tab.id, { action: "SCRAPE_TERMS_TEXT" });
     if (!scrapeRes?.text || scrapeRes.text.trim().length < 100) {
-      container.innerHTML = createEmptyState("📄", "Not enough policy text found. Navigate to a Terms or Privacy page and try again.");
+      const msg = "Not enough policy text on this page. Open a terms of service or privacy policy page, then try again.";
+      overview.innerHTML = createEmptyState("§", msg);
+      details.innerHTML = createEmptyState("§", msg);
       return;
     }
 
-    container.innerHTML = createLoadingSpinner("Summarizing with Claude…");
+    active.innerHTML = createLoadingSpinner("Checking clauses…");
 
-    const auditRes = await fetch(`${API_BASE}/api/analyze-terms`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ text: scrapeRes.text })
-    });
+    const ready = await loadTermsModel();
+    if (!ready) throw new Error("Could not load terms_model_data.json. Check that the file is in the extension folder.");
 
-    if (!auditRes.ok) {
-      const errBody = await auditRes.json().catch(() => ({}));
-      throw new Error(errBody.error || "Terms analysis failed.");
+    const flagged = auditTermsText(scrapeRes.text);
+
+    if (flagged.length === 0) {
+      const msg = "No concerning clauses found in this policy.";
+      overview.innerHTML = createEmptyState("+", msg);
+      details.innerHTML = createEmptyState("+", msg);
+      return;
     }
 
-    const { summary, error } = await auditRes.json();
-    if (error) throw new Error(error);
-
-    container.innerHTML = `<div class="summary-scrollfield">${parseMarkdownToHTML(summary)}</div>`;
+    // Fill both views from the single run.
+    LAST_AUDIT = flagged;
+    overview.innerHTML = renderAuditOverview(flagged);
+    wireCategoryRows(flagged);
+    details.innerHTML = flagged.map(renderTermsClauseCard).join("");
 
   } catch (err) {
-    // Friendly message if Flask isn't running
-    const msg = err.message.includes("fetch")
-      ? "Terms auditor requires the Flask server. Run app.py and try again."
-      : err.message;
-    container.innerHTML = createEmptyState("❌", msg);
+    const msg = err.message || "The audit could not finish.";
+    active.innerHTML = createEmptyState("!", msg);
     showError(msg);
   } finally {
-    btn.disabled = false;
+    buttons.forEach(b => b.disabled = false);
   }
 }
 
-// ── Model retraining ───────────────────────────────────────────────────────────
-// Still requires Flask — retraining updates the .pkl files on disk,
-// which then need to be re-exported to model_data.json.
+// Holds the most recent audit so category rows can expand without re-scanning.
+let LAST_AUDIT = [];
 
-async function executeModelRetrain() {
-  const textField = document.getElementById("field-raw-pattern");
-  const categoryField = document.getElementById("field-target-category");
-  const btn = document.getElementById("btn-run-retrain");
+// Moves to a tab programmatically, so the overview can link into Details.
+function switchToTab(btnId) {
+  document.getElementById(btnId)?.click();
+}
 
-  const text = textField?.value.trim();
-  const category = categoryField?.value;
+// ── Audit overview ───────────────────────────────────────────────────────────
+// Answers two questions fast: how bad is this, and what kinds of problems does
+// it have. The meaning of each kind stays folded away until the user asks.
 
-  if (!text) {
-    showError("Enter a text snippet before submitting.");
-    return;
+function renderAuditOverview(flagged) {
+  const high = flagged.filter(f => f.severity === 3).length;
+  const mid  = flagged.filter(f => f.severity === 2).length;
+  const low  = flagged.filter(f => f.severity === 1).length;
+
+  const headline = high > 0
+    ? "Affects your legal rights"
+    : mid > 0
+      ? "Gives the company broad control"
+      : "Standard terms, worth knowing";
+
+  // Group flags by category, keeping each group's strongest example.
+  const groups = {};
+  for (const f of flagged) {
+    if (!groups[f.category]) groups[f.category] = [];
+    groups[f.category].push(f);
   }
+  const ordered = Object.entries(groups).sort((a, b) => {
+    const sevA = a[1][0].severity, sevB = b[1][0].severity;
+    return sevB - sevA || b[1].length - a[1].length;
+  });
+  const maxCount = Math.max(...ordered.map(([, items]) => items.length));
 
-  const originalHTML = btn.innerHTML;
-  btn.disabled = true;
-  btn.innerHTML = `<div class="loader"></div><span>Aligning model…</span>`;
-  hideError();
+  const rows = ordered.map(([category, items], i) => {
+    const sev = items[0].severity;
+    const pct = maxCount > 0 ? (items.length / maxCount) * 100 : 0;
+    return `
+      <button class="cat-row" data-cat="${esc(category)}" aria-expanded="false" aria-controls="cat-detail-${i}">
+        <span class="cat-chip sev-${sev}"></span>
+        <span class="cat-name">${esc(category)}</span>
+        <span class="cat-track"><span class="cat-fill sev-${sev}" style="width:${pct}%"></span></span>
+        <span class="cat-count">${items.length}</span>
+        <span class="cat-caret">+</span>
+      </button>
+      <div class="cat-detail" id="cat-detail-${i}" hidden></div>
+    `;
+  }).join("");
 
-  try {
-    const res = await fetch(`${API_BASE}/api/report-pattern`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ text, category })
+  return `
+    <div class="verdict-band">
+      <p class="verdict-label">Verdict</p>
+      <p class="verdict-headline">${esc(headline)}</p>
+    </div>
+
+    <div class="ledger">
+      <div class="ledger-cell high">
+        <p class="ledger-num">${high}</p>
+        <p class="ledger-cap">High impact</p>
+      </div>
+      <div class="ledger-cell mid">
+        <p class="ledger-num">${mid}</p>
+        <p class="ledger-cap">Notable</p>
+      </div>
+      <div class="ledger-cell">
+        <p class="ledger-num">${low}</p>
+        <p class="ledger-cap">Worth knowing</p>
+      </div>
+    </div>
+
+    <div class="chart-card">
+      <p class="chart-title">What was found · tap a bar to read more</p>
+      ${rows}
+      <button id="btn-goto-details" class="btn-ghost" style="margin-top:10px;">
+        See all ${flagged.length} clause${flagged.length === 1 ? "" : "s"}
+      </button>
+    </div>
+  `;
+}
+
+// Expand or collapse a category to show what it means and a real example.
+function wireCategoryRows(flagged) {
+  // Link straight into Details without going via the sidebar.
+  document.getElementById("btn-goto-details")
+    ?.addEventListener("click", () => switchToTab("nav-tab-terms-details"));
+
+  document.querySelectorAll(".cat-row").forEach(row => {
+    row.addEventListener("click", () => {
+      const category = row.dataset.cat;
+      const panel = document.getElementById(row.getAttribute("aria-controls"));
+      const isOpen = row.getAttribute("aria-expanded") === "true";
+
+      if (isOpen) {
+        row.setAttribute("aria-expanded", "false");
+        row.querySelector(".cat-caret").textContent = "+";
+        panel.hidden = true;
+        return;
+      }
+
+      const items = flagged.filter(f => f.category === category);
+      const top = items[0];
+      const extra = items.length - 1;
+
+      panel.innerHTML = `
+        <p class="cat-detail-label">What this means</p>
+        <p class="cat-detail-text">${esc(top.explanation)}</p>
+        <p class="cat-detail-label">From this policy</p>
+        <p class="cat-detail-quote">${esc(top.text)}</p>
+        ${extra > 0 ? `<p class="cat-detail-more">${extra} more clause${extra === 1 ? "" : "s"} like this in Details</p>` : ""}
+      `;
+      row.setAttribute("aria-expanded", "true");
+      row.querySelector(".cat-caret").textContent = "−";
+      panel.hidden = false;
     });
-    if (!res.ok) throw new Error("Submission failed.");
-    textField.value = "";
-    alert("Pattern reported. Model retrained — re-export model_data.json to apply changes.");
-  } catch (err) {
-    const msg = err.message.includes("fetch")
-      ? "Retraining requires the Flask server. Run app.py first."
-      : err.message;
-    showError(msg);
-  } finally {
-    btn.disabled = false;
-    btn.innerHTML = originalHTML;
-  }
+  });
+}
+
+// One flagged clause. The left rail weight encodes severity; the clause text
+// itself is the largest type on the card.
+function renderTermsClauseCard(clause) {
+  const safeText = esc(clause.text);
+  const safeCat = esc(clause.category);
+  const safeExp = esc(clause.explanation);
+  const sev = clause.severity || 1;
+  const sevLabel = esc(clause.severityLabel || "");
+  return `
+    <div class="pattern-card sev-${sev}">
+      <div class="card-meta">
+        <span class="badge-danger">${safeCat}</span>
+        <span class="confidence-text"><span class="sev-tag">${sevLabel}</span> / ${clause.confidence}%</span>
+      </div>
+      <p class="card-body-text">${safeExp}</p>
+      <p class="clause-quote">${safeText}</p>
+    </div>
+  `;
 }
 
 // ── Stats tab renderer ────────────────────────────────────────────────────────
@@ -303,7 +408,7 @@ async function renderStatsTab() {
   catContainer.innerHTML = "";
 
   if (cats.length === 0) {
-    catContainer.innerHTML = `<p style="font-size:11px;color:var(--text-muted);text-align:center;padding:8px 0;">No data yet — run a scan first.</p>`;
+    catContainer.innerHTML = `<p style="font-size:11px;color:var(--ink-mute);text-align:center;padding:8px 0;">No data yet — run a scan first.</p>`;
   } else {
     const maxCount = cats[0][1];
     cats.slice(0, 7).forEach(([cat, count]) => {
@@ -319,49 +424,59 @@ async function renderStatsTab() {
     });
   }
 
-  // ── Daily sparkline (last 7 days) ───────────────────────────────────────────
+  // ── Daily chart (last 7 days) ───────────────────────────────────────────────
   const days    = lastNDays(7);
   const counts  = days.map(d => stats.daily[d] || 0);
   const maxDay  = Math.max(...counts, 1);
   const canvas  = document.getElementById("chart-daily");
   const ctx     = canvas.getContext("2d");
-  const W       = canvas.offsetWidth || 330;
-  const H       = 80;
-  canvas.width  = W;
-  canvas.height = H;
-  ctx.clearRect(0, 0, W, H);
 
-  const barW   = Math.floor((W - 24) / 7);
-  const gap    = 4;
+  // Render at device pixel ratio so bars and text stay crisp on high-DPI
+  // screens. The canvas bitmap is sized in real pixels; we scale the drawing
+  // context back down so all coordinates below are in CSS pixels.
+  const dpr     = window.devicePixelRatio || 1;
+  const cssW    = canvas.offsetWidth || 330;
+  const cssH    = 96;                         // taller: room for top labels
+  canvas.width  = Math.round(cssW * dpr);
+  canvas.height = Math.round(cssH * dpr);
+  canvas.style.height = cssH + "px";
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, cssW, cssH);
+
+  // Vertical layout: reserve space top (count label) and bottom (day label)
+  // so neither can clip regardless of bar height.
+  const padTop    = 16;                       // count sits here
+  const padBottom = 18;                       // day label sits here
+  const plotH     = cssH - padTop - padBottom;
+  const baseline  = cssH - padBottom;
+
+  // Horizontal layout: 7 slots that exactly fill the width, bar centered in each.
+  const n        = 7;
+  const slotW    = cssW / n;
+  const barW     = Math.min(34, slotW * 0.6);
 
   counts.forEach((count, i) => {
-    const barH  = count > 0 ? Math.max(4, Math.round((count / maxDay) * (H - 24))) : 2;
-    const x     = i * (barW + gap) + 2;
-    const y     = H - barH - 16;
+    const cx    = i * slotW + slotW / 2;       // slot center
+    const x     = cx - barW / 2;
+    const barH  = count > 0 ? Math.max(3, Math.round((count / maxDay) * plotH)) : 2;
+    const y     = baseline - barH;
 
-    // Bar
-    const grad = ctx.createLinearGradient(0, y, 0, H - 16);
-    grad.addColorStop(0, "#6366f1");
-    grad.addColorStop(1, "#a855f7");
-    ctx.fillStyle = count > 0 ? grad : "rgba(255,255,255,0.05)";
-    ctx.beginPath();
-    ctx.roundRect(x, y, barW, barH, 3);
-    ctx.fill();
+    ctx.fillStyle = count > 0 ? "#7B2E42" : "rgba(43,33,24,0.08)";
+    ctx.fillRect(x, y, barW, barH);
 
-    // Count label above bar
     if (count > 0) {
-      ctx.fillStyle = "#94a3b8";
-      ctx.font = "9px system-ui";
+      ctx.fillStyle = "#6B5F55";
+      ctx.font = "10px 'Roboto Mono', monospace";
       ctx.textAlign = "center";
-      ctx.fillText(count, x + barW / 2, y - 3);
+      ctx.textBaseline = "alphabetic";
+      ctx.fillText(count, cx, y - 5);
     }
 
-    // Day label below
     const label = new Date(days[i] + "T12:00:00").toLocaleDateString("en-US", { weekday: "short" });
-    ctx.fillStyle = "#64748b";
-    ctx.font = "9px system-ui";
+    ctx.fillStyle = "#9A8F85";
+    ctx.font = "10px 'Roboto Mono', monospace";
     ctx.textAlign = "center";
-    ctx.fillText(label, x + barW / 2, H - 2);
+    ctx.fillText(label, cx, cssH - 5);
   });
 
   // ── Top sites table ─────────────────────────────────────────────────────────
@@ -373,7 +488,7 @@ async function renderStatsTab() {
     .slice(0, 6);
 
   if (sites.length === 0) {
-    sitesContainer.innerHTML = `<p style="font-size:11px;color:var(--text-muted);text-align:center;padding:8px 0;">No site data yet.</p>`;
+    sitesContainer.innerHTML = `<p style="font-size:11px;color:var(--ink-mute);text-align:center;padding:8px 0;">No site data yet.</p>`;
   } else {
     sites.forEach(([hostname, data]) => {
       const row = document.createElement("div");
@@ -408,12 +523,10 @@ function createPatternCard(item) {
 
 function createStructuralCard(item) {
   const card = document.createElement("div");
-  card.className = "pattern-card";
-  card.style.borderColor = "rgba(249, 115, 22, 0.3)";
-  card.style.background  = "rgba(249, 115, 22, 0.03)";
+  card.className = "pattern-card sev-2";
   card.innerHTML = `
     <div class="card-meta">
-      <span class="badge-danger" style="background:rgba(249,115,22,0.15);color:#fdba74;">${esc(item.category)}</span>
+      <span class="badge-danger" style="color:#B4703A;">${esc(item.category)}</span>
       <span class="confidence-text">structural</span>
     </div>
     <p class="card-body-text">${esc(item.text)}</p>
@@ -423,14 +536,14 @@ function createStructuralCard(item) {
 
 function createSectionHeader(label) {
   const div = document.createElement("div");
-  div.style.cssText = "font-size:10px;font-weight:700;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.06em;padding:4px 2px 2px;";
+  div.style.cssText = "font-size:10px;font-weight:700;color:var(--ink-mute);text-transform:uppercase;letter-spacing:0.06em;padding:4px 2px 2px;";
   div.textContent = label;
   return div;
 }
 
 function createLoadingSpinner(msg) {
   return `<div class="empty-state">
-    <div class="loader" style="margin-bottom:12px;width:24px;height:24px;"></div>
+    <div class="loader" style="margin-bottom:12px;width:22px;height:22px;border-color:rgba(123,46,66,0.25);border-top-color:#7B2E42;"></div>
     <p class="empty-text">${esc(msg)}</p>
   </div>`;
 }
@@ -444,31 +557,10 @@ function createEmptyState(icon, msg) {
 
 function createSuccessState(msg) {
   return `<div class="empty-state">
-    <span class="empty-icon" style="opacity:1;">🛡️</span>
+    <span class="empty-icon" style="opacity:1;">◇</span>
     <p class="empty-text" style="font-weight:600;color:#fff;">Page Clear</p>
-    <p class="empty-text" style="color:var(--text-muted);margin-top:2px;">${esc(msg)}</p>
+    <p class="empty-text" style="color:var(--ink-mute);margin-top:2px;">${esc(msg)}</p>
   </div>`;
-}
-
-// ── Markdown renderer ──────────────────────────────────────────────────────────
-
-function parseMarkdownToHTML(md) {
-  if (!md) return "";
-  return md
-    .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
-    .split("\n")
-    .map(line => {
-      const l = line.trim();
-      if (l.startsWith("### ")) return `<h3>${l.slice(4)}</h3>`;
-      if (l.startsWith("## "))  return `<h3 style="color:var(--accent-purple)">${l.slice(3)}</h3>`;
-      if (l.startsWith("* ") || l.startsWith("- ")) {
-        const body = l.slice(2).replace(/\*\*(.*?)\*\*/g, "<strong>$1</strong>");
-        return `<div style="display:flex;gap:6px;padding-left:4px;margin-bottom:3px;"><span>•</span><span>${body}</span></div>`;
-      }
-      if (l === "") return `<div style="height:4px;"></div>`;
-      return `<p style="margin-bottom:4px;">${l.replace(/\*\*(.*?)\*\*/g, "<strong>$1</strong>")}</p>`;
-    })
-    .join("");
 }
 
 // ── Utilities ──────────────────────────────────────────────────────────────────
@@ -481,7 +573,7 @@ function esc(str) {
 
 function showError(msg) {
   const banner = document.getElementById("global-error-banner");
-  if (banner) { banner.textContent = `⚠️ ${msg}`; banner.style.display = "block"; }
+  if (banner) { banner.textContent = msg; banner.style.display = "block"; }
 }
 
 function hideError() {
@@ -500,6 +592,10 @@ async function ensureContentScript(tabId) {
     const res = await chrome.tabs.sendMessage(tabId, { action: "PING" });
     if (res?.status === "ready") return;
   } catch (_) {}
-  await chrome.scripting.executeScript({ target: { tabId }, files: ["content.js"] });
+  try {
+    await chrome.scripting.executeScript({ target: { tabId }, files: ["content.js"] });
+  } catch (_) {
+    throw new Error("This page does not allow scanning. Some sites block extensions for security. Try another page.");
+  }
   await new Promise(r => setTimeout(r, 300));
 }

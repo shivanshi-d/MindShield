@@ -1,8 +1,6 @@
-flask==3.0.3
-flask-cors==4.0.1
-pandas==2.2.2 
+# Training only — the extension itself runs entirely in-browser and needs none
+# of this. These are for regenerating the models (train_model.py,
+# train_terms_model.py, prepare_data.py).
+pandas==2.2.2
 scikit-learn==1.5.0
-groq==0.37.1
-python-dotenv==1.0.1
-gunicorn==22.0.0
-httpx==0.28.1
+numpy==2.0.0
