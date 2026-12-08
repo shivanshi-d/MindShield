@@ -7,7 +7,7 @@
 
 // Your Render URL, with no slash at the end. It must match host_permissions
 // in manifest.json. For a local backup, use "http://127.0.0.1:5001".
-const COMPANION_URL = "http://127.0.0.1:5001";
+const COMPANION_URL = "https://mindshield-companion.onrender.com";
 const PAIRING_KEY = "mindshield_pairing_code";
 const SHARE_PERIOD_DAYS = 7;
 
