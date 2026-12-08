@@ -421,6 +421,7 @@
         <button id="nav-tab-terms" class="tab-btn">Understand Terms</button>
         <button id="nav-tab-terms-details" class="tab-btn tab-sub">Details</button>
         <button id="nav-tab-stats" class="tab-btn">My Stats</button>
+        <button id="nav-tab-share" class="tab-btn">Share with Parent</button>
       </nav>
     </div>
     <div class="sidebar-footer">
@@ -528,11 +529,21 @@
       </div>
     </div>
 
+    <div id="tab-share-view" class="view-panel">
+      <div class="view-header">
+        <p class="eyebrow">Your choice</p>
+        <h2 class="view-title">Share with Parent</h2>
+        <p class="view-desc">Sends one category and a date range, only when you approve. Nothing else leaves your browser.</p>
+      </div>
+      <div id="share-container" class="data-feed"></div>
+    </div>
+
   </main>
 
   <script src="classifier.js"></script>
   <script src="terms_classifier.js"></script>
   <script src="stats.js"></script>
+  <script src="companion.js"></script>
   <script src="popup.js"></script>
 </body>
 </html>

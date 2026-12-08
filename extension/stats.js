@@ -15,6 +15,8 @@ function emptyStats() {
     by_category: {},         // { "Scarcity": 45, "Urgency": 32, ... }
     by_site: {},             // { "amazon.com": { patterns, time_spent, scans } }
     daily: {},               // { "2025-07-01": 12, ... } — patterns per day
+    daily_categories: {},    // { "2025-07-01": { "Urgency": 3 } } — per day, per category.
+                             // Used to pick the most severe category for a share.
     first_scan: null,        // ISO date string of very first scan
     last_scan:  null,        // ISO date string of most recent scan
   };
@@ -74,6 +76,14 @@ async function recordScan(patterns, hostname) {
 
   // Daily breakdown
   stats.daily[today] = (stats.daily[today] || 0) + patterns.length;
+
+  // Per-day category breakdown (stays on this device; only the single most
+  // severe category for a period is ever shared, and only after approval)
+  if (!stats.daily_categories[today]) stats.daily_categories[today] = {};
+  patterns.forEach(p => {
+    const cat = p.category || "Unknown";
+    stats.daily_categories[today][cat] = (stats.daily_categories[today][cat] || 0) + 1;
+  });
 
   await saveStats(stats);
   return stats;

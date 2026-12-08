@@ -1,0 +1,21 @@
+# Put this file at the root of your GitHub repo. In Render: New > Blueprint,
+# pick the repo. It creates the web service and a Postgres database and
+# connects them through DATABASE_URL.
+services:
+  - type: web
+    name: mindshield-companion
+    runtime: python
+    rootDir: api/companion
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: gunicorn app:app --bind 0.0.0.0:$PORT --workers 1
+    healthCheckPath: /api/health
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase:
+          name: mindshield-db
+          property: connectionString
+
+databases:
+  - name: mindshield-db
+    plan: free

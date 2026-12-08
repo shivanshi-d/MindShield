@@ -39,7 +39,8 @@ function initTabs() {
     { btn: "nav-tab-scanner",       view: "tab-scanner-view"       },
     { btn: "nav-tab-terms",         view: "tab-terms-view"         },
     { btn: "nav-tab-terms-details", view: "tab-terms-details-view" },
-    { btn: "nav-tab-stats",         view: "tab-stats-view"         }
+    { btn: "nav-tab-stats",         view: "tab-stats-view"         },
+    { btn: "nav-tab-share",         view: "tab-share-view"         }
   ];
   tabs.forEach(({ btn, view }) => {
     const trigger = document.getElementById(btn);
@@ -52,6 +53,7 @@ function initTabs() {
       trigger.classList.add("active");
       document.getElementById(view)?.classList.add("active");
       if (view === "tab-stats-view") renderStatsTab();
+      if (view === "tab-share-view") renderShareTab();
     });
   });
 }
@@ -504,6 +506,77 @@ async function renderStatsTab() {
       sitesContainer.appendChild(row);
     });
   }
+}
+
+// ── Share with Parent tab ─────────────────────────────────────────────────────
+// Step 1: no code yet -> offer to create one.
+// Step 2: code exists -> show it, show EXACTLY what would be sent, and send
+//         only when the student presses "Approve and send".
+
+async function renderShareTab(message) {
+  const box  = document.getElementById("share-container");
+  const code = await getPairingCode();
+
+  if (!code) {
+    box.innerHTML = `
+      <div class="stat-card">
+        <p class="card-body-text">To share with a parent, create a pairing code and give it to them.
+        The code links your extension to their page. It contains no name or email.</p>
+      </div>
+      <button id="btn-create-pairing" class="btn-primary">Create a pairing code</button>
+      ${message ? `<p class="card-body-text">${esc(message)}</p>` : ""}
+    `;
+    document.getElementById("btn-create-pairing").addEventListener("click", async e => {
+      e.target.disabled = true;
+      const res = await createPairing();
+      renderShareTab(res.ok ? "" : res.error);
+    });
+    return;
+  }
+
+  const stats = await loadStats();
+  const pick  = mostSevereCategory(stats);
+
+  let shareSection;
+  if (!pick) {
+    shareSection = createEmptyState("◇",
+      `No dark patterns recorded in the last ${SHARE_PERIOD_DAYS} days. Nothing to share.`);
+  } else {
+    const payload = buildSharePayload(code, pick);
+    shareSection = `
+      <div class="pattern-card sev-2">
+        <p class="stat-label">This is exactly what will be sent</p>
+        <div class="site-row"><span class="site-name">Pairing code</span><span class="site-meta">${esc(payload.code)}</span></div>
+        <div class="site-row"><span class="site-name">Category</span><span class="site-meta">${esc(payload.category)}</span></div>
+        <div class="site-row"><span class="site-name">Dates</span><span class="site-meta">${esc(formatDate(payload.period_start + "T12:00:00"))} – ${esc(formatDate(payload.period_end + "T12:00:00"))}</span></div>
+        <p class="card-body-text" style="margin-top:8px;">Not sent: which sites, what was on them, how many times, or when during the day.</p>
+      </div>
+      <button id="btn-send-share" class="btn-primary">Approve and send</button>
+    `;
+  }
+
+  box.innerHTML = `
+    <div class="stat-card">
+      <p class="stat-label">Your pairing code</p>
+      <p class="stat-value" style="letter-spacing:0.12em;">${esc(code)}</p>
+    </div>
+    ${shareSection}
+    ${message ? `<p class="card-body-text">${esc(message)}</p>` : ""}
+    <button id="btn-unpair" class="btn-ghost">Remove pairing code from this browser</button>
+  `;
+
+  document.getElementById("btn-send-share")?.addEventListener("click", async e => {
+    e.target.disabled = true;
+    const res = await sendShare(buildSharePayload(code, pick));
+    renderShareTab(res.ok ? "Sent." : (res.body.error || "Sending failed."));
+  });
+
+  document.getElementById("btn-unpair").addEventListener("click", async () => {
+    if (confirm("Remove the pairing code from this browser? Your parent's page will stop getting new shares.")) {
+      await forgetPairingCode();
+      renderShareTab();
+    }
+  });
 }
 
 // ── Component factories ────────────────────────────────────────────────────────

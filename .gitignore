@@ -15,3 +15,10 @@ env/
 Thumbs.db
 # Vercel: Ignore local development build logs and project state
 .vercel/ 
+
+# Local databases: test data, not for GitHub
+*.db
+instance/
+
+# Build output: regenerated from extension/ when needed
+extension.zip

@@ -1,13 +1,17 @@
 {
   "manifest_version": 3,
   "name": "MindShield",
-  "version": "4.0.0",
-  "description": "Flags dark patterns and risky terms-of-service clauses using an on-device model. Nothing you browse is sent to a server.",
+  "version": "4.1.0",
+  "description": "Flags dark patterns and risky terms clauses on-device. Only a category you approve is sent, and only to a parent you pair with.",
   "permissions": [
     "activeTab",
     "scripting",
     "storage",
     "tabs"
+  ],
+  "host_permissions": [
+    "https://mindshield-companion.onrender.com/*",
+    "http://127.0.0.1:5001/*"
   ],
   "background": {
     "service_worker": "backgroundservice.js"
